@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trivial GRC — Le jeu du module — TMK Performances</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0; padding: 16px 12px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: linear-gradient(135deg, #eef7f2 0%, #f4ecf6 100%);
+  color: #1a1a18; line-height: 1.5; font-size: 13.5px;
+  min-height: 100vh;
+  -webkit-user-select: none; user-select: none;
+}
+.wrap { max-width: 1100px; margin: 0 auto; }
+
+/* HEADER */
+.head {
+  background: linear-gradient(135deg, #1a4a2c, #2c7a50, #7a3b8c);
+  color: white;
+  border-radius: 14px;
+  padding: 18px 22px;
+  margin-bottom: 16px;
+  display: flex; align-items: center; gap: 14px;
+}
+.head-logo {
+  height: 48px;
+  background: white;
+  padding: 5px 8px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+.head-text { flex: 1; min-width: 0; }
+.head-tag {
+  display: inline-block; padding: 3px 10px;
+  background: rgba(255,255,255,0.22);
+  font-size: 10px; font-weight: 700; letter-spacing: 1.2px;
+  text-transform: uppercase; border-radius: 10px;
+  margin-bottom: 5px;
+}
+.head-title {
+  font-family: Georgia, serif; font-size: 26px; font-weight: 700;
+  margin: 0 0 3px; letter-spacing: -.3px;
+}
+.head-sub { font-size: 12.5px; opacity: 0.92; margin: 0; }
+
+/* INVENTAIRE CAMEMBERTS */
+.inventory {
+  background: white;
+  border: 1px solid #c8dfd2;
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+}
+.inventory-title {
+  font-size: 10px; font-weight: 700;
+  color: #5a6661; text-transform: uppercase; letter-spacing: 1px;
+  margin-bottom: 10px;
+}
+.inventory-bar {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+}
+.cam {
+  display: flex; flex-direction: column;
+  align-items: center; gap: 6px;
+}
+.cam-disc {
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  border: 3px solid;
+  background: white;
+  position: relative;
+  overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  transition: transform 0.25s;
+}
+.cam-fill {
+  position: absolute; inset: 0;
+  transform: scale(0);
+  transition: transform 0.4s cubic-bezier(.4, 1.5, .6, 1);
+  border-radius: 50%;
+}
+.cam.acquired .cam-fill { transform: scale(1); }
+.cam.acquired { animation: pop 0.5s; }
+.cam.acquired .cam-disc { transform: scale(1.08); }
+@keyframes pop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+.cam-label {
+  position: relative; z-index: 1;
+  font-family: Georgia, serif;
+  font-size: 18px; font-weight: 700;
+  transition: color 0.2s;
+}
+.cam.acquired .cam-label { color: white !important; }
+.cam-name {
+  font-size: 10.5px;
+  text-align: center;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* ZONE DE JEU : plateau + contrôles */
+.game-area {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: 18px;
+  margin-bottom: 16px;
+}
+@media (max-width: 850px) {
+  .game-area { grid-template-columns: 1fr; }
+}
+
+/* PLATEAU SVG */
+.board-wrap {
+  background: white;
+  border: 1px solid #c8dfd2;
+  border-radius: 14px;
+  padding: 12px;
+  display: flex; align-items: center; justify-content: center;
+}
+.board {
+  width: 100%;
+  height: auto;
+  max-width: 540px;
+  display: block;
+}
+.board-case {
+  transition: filter 0.2s;
+}
+.board-case.active {
+  filter: drop-shadow(0 0 10px #f4a82a) brightness(1.15);
+}
+.board-bg {
+  fill: #fafcfb;
+  stroke: #e0e8e2;
+  stroke-width: 1.5;
+}
+.board-inner {
+  fill: white;
+  stroke: #f0faf5;
+  stroke-width: 1;
+}
+.board-center-text {
+  font-family: Georgia, serif;
+  fill: #2c7a50;
+  text-anchor: middle;
+}
+.pion {
+  fill: #1a1a18;
+  stroke: white;
+  stroke-width: 3;
+  transition: transform 0.4s cubic-bezier(.4, 0, .2, 1);
+  pointer-events: none;
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,.35));
+}
+
+/* CONTROLES */
+.controls {
+  background: white;
+  border: 1px solid #c8dfd2;
+  border-radius: 14px;
+  padding: 18px 20px;
+  display: flex; flex-direction: column;
+  gap: 14px;
+  align-self: start;
+}
+.dice-area {
+  display: flex; flex-direction: column;
+  align-items: center; gap: 12px;
+}
+.dice {
+  width: 90px; height: 90px;
+  background: linear-gradient(135deg, #f0faf5, white);
+  border: 3px solid #2c7a50;
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: Georgia, serif;
+  font-weight: 700; font-size: 52px;
+  color: #1a4a2c;
+  box-shadow: 0 4px 14px rgba(44,122,80,.18);
+  transition: transform 0.15s;
+}
+.dice.rolling {
+  animation: dice-spin 0.08s linear infinite;
+}
+@keyframes dice-spin {
+  from { transform: rotate(0); }
+  to { transform: rotate(360deg); }
+}
+.btn-roll {
+  padding: 13px 22px;
+  background: #2c7a50; color: white;
+  border: 0; border-radius: 10px;
+  font-family: inherit; font-size: 14px; font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s;
+  letter-spacing: .4px;
+  width: 100%;
+}
+.btn-roll:hover:not(:disabled) {
+  background: #1a4a2c;
+  transform: translateY(-2px);
+  box-shadow: 0 5px 14px rgba(44,122,80,.30);
+}
+.btn-roll:disabled {
+  background: #b8c4be; cursor: not-allowed;
+  transform: none; box-shadow: none;
+}
+
+/* STATS */
+.stats {
+  border-top: 1px dashed #c8dfd2;
+  padding-top: 14px;
+  display: flex; flex-direction: column;
+  gap: 8px;
+}
+.stat-row {
+  display: flex; justify-content: space-between;
+  font-size: 12px;
+}
+.stat-label { color: #5a6661; }
+.stat-value {
+  font-family: Georgia, serif;
+  font-weight: 700; color: #1a1a18;
+}
+
+/* MESSAGE / INDICATEUR */
+.msg {
+  background: #f0faf5;
+  border-left: 4px solid #2c7a50;
+  border-radius: 7px;
+  padding: 10px 14px;
+  font-size: 12.5px;
+  color: #1a4a2c;
+  line-height: 1.5;
+  font-style: italic;
+}
+
+/* MODALE QUESTION */
+.modal {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(20, 20, 30, 0.65);
+  backdrop-filter: blur(3px);
+  z-index: 100;
+  align-items: center; justify-content: center;
+  padding: 18px;
+}
+.modal.visible { display: flex; }
+.modal-content {
+  background: white;
+  border-radius: 16px;
+  max-width: 620px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  animation: modal-in 0.25s cubic-bezier(.4, 0, .2, 1);
+}
+@keyframes modal-in {
+  from { transform: translateY(20px) scale(0.96); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+.modal-head {
+  padding: 16px 22px;
+  color: white;
+  display: flex; align-items: center; gap: 14px;
+}
+.modal-cat-badge {
+  background: rgba(255,255,255,0.22);
+  padding: 4px 10px;
+  border-radius: 9px;
+  font-size: 10px; font-weight: 700;
+  letter-spacing: 1.5px;
+}
+.modal-cat-name {
+  font-family: Georgia, serif;
+  font-size: 16px; font-weight: 700;
+}
+.modal-body { padding: 20px 22px; }
+.modal-question {
+  font-size: 16px; font-weight: 600;
+  color: #1a1a18;
+  line-height: 1.55;
+  margin-bottom: 16px;
+}
+.modal-options {
+  display: flex; flex-direction: column; gap: 7px;
+}
+.modal-opt {
+  display: flex; align-items: flex-start; gap: 11px;
+  padding: 12px 14px;
+  border: 1px solid #d8dcd6;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: all 0.15s;
+  background: white;
+  font-size: 13px;
+}
+.modal-opt:hover:not(.locked) {
+  background: #f4faf7;
+  border-color: #2c7a50;
+}
+.modal-opt-marker {
+  flex-shrink: 0;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: #f4faf7;
+  color: #2c7a50;
+  display: flex; align-items: center; justify-content: center;
+  font-family: Georgia, serif;
+  font-weight: 700;
+  font-size: 13px;
+  border: 1.5px solid #c8dfd2;
+}
+.modal-opt.correct {
+  background: #e8f5ed;
+  border-color: #2c7a50;
+}
+.modal-opt.correct .modal-opt-marker {
+  background: #2c7a50; color: white; border-color: #2c7a50;
+}
+.modal-opt.incorrect {
+  background: #fdf4f3;
+  border-color: #c44a3a;
+}
+.modal-opt.incorrect .modal-opt-marker {
+  background: #c44a3a; color: white; border-color: #c44a3a;
+}
+.modal-opt.locked { cursor: default; }
+.modal-feedback {
+  display: none;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.modal-feedback.visible { display: block; }
+.modal-feedback.ok {
+  background: #f0faf5;
+  border-left: 4px solid #2c7a50;
+  color: #1a4a2c;
+}
+.modal-feedback.ko {
+  background: #fdf4f3;
+  border-left: 4px solid #c44a3a;
+  color: #5a2a20;
+}
+.modal-feedback-title {
+  font-weight: 700; font-size: 13px;
+  margin-bottom: 5px;
+}
+.modal-feedback-explain {
+  font-style: italic;
+}
+.modal-cam-acquired {
+  display: none;
+  margin-top: 12px;
+  padding: 13px 16px;
+  background: linear-gradient(135deg, #fdf9f0, #fef5e0);
+  border: 2px solid #d4a045;
+  border-radius: 10px;
+  text-align: center;
+  animation: pop 0.5s;
+}
+.modal-cam-acquired.visible { display: block; }
+.modal-cam-acquired-icon {
+  font-size: 32px;
+  display: block;
+  margin-bottom: 4px;
+}
+.modal-cam-acquired-text {
+  font-family: Georgia, serif;
+  font-weight: 700;
+  font-size: 13.5px;
+  color: #8a6a1a;
+}
+.modal-continue {
+  display: none;
+  margin-top: 14px;
+  width: 100%;
+  padding: 12px 22px;
+  background: #2c7a50; color: white;
+  border: 0; border-radius: 10px;
+  font-family: inherit; font-size: 14px; font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s;
+  letter-spacing: .3px;
+}
+.modal-continue.visible { display: block; }
+.modal-continue:hover {
+  background: #1a4a2c;
+  transform: translateY(-1px);
+}
+
+/* ÉCRAN VICTOIRE */
+.victory {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(20, 20, 30, 0.78);
+  backdrop-filter: blur(4px);
+  z-index: 200;
+  align-items: center; justify-content: center;
+  padding: 18px;
+}
+.victory.visible { display: flex; }
+.victory-content {
+  background: linear-gradient(135deg, #2c7a50, #1a4a2c);
+  color: white;
+  border-radius: 18px;
+  padding: 36px 30px;
+  max-width: 520px;
+  width: 100%;
+  text-align: center;
+  animation: modal-in 0.4s cubic-bezier(.4, 0, .2, 1);
+}
+.victory-emoji {
+  font-size: 64px;
+  display: block;
+  margin-bottom: 10px;
+}
+.victory-title {
+  font-family: Georgia, serif;
+  font-weight: 700;
+  font-size: 32px;
+  margin-bottom: 10px;
+  letter-spacing: -.5px;
+}
+.victory-sub {
+  font-size: 15px;
+  opacity: 0.92;
+  margin-bottom: 22px;
+  line-height: 1.55;
+}
+.victory-stats {
+  background: rgba(255,255,255,0.13);
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin-bottom: 22px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.victory-stat-value {
+  font-family: Georgia, serif;
+  font-weight: 700;
+  font-size: 28px;
+  display: block;
+}
+.victory-stat-label {
+  font-size: 11px;
+  opacity: 0.85;
+  letter-spacing: .5px;
+}
+.victory-restart {
+  padding: 14px 30px;
+  background: white;
+  color: #1a4a2c;
+  border: 0; border-radius: 10px;
+  font-family: inherit; font-size: 14.5px; font-weight: 700;
+  cursor: pointer;
+  letter-spacing: .3px;
+  transition: 0.15s;
+}
+.victory-restart:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0,0,0,.3);
+}
+
+/* INSTRUCTIONS */
+.howto {
+  background: white;
+  border: 1px solid #d8c8e8;
+  border-left: 4px solid #7a3b8c;
+  border-radius: 10px;
+  padding: 13px 17px;
+  margin-bottom: 16px;
+  font-size: 12.5px;
+  color: #2a1a3a;
+  line-height: 1.6;
+}
+.howto strong { color: #5a1a7a; }
+
+/* FOOTER */
+.footer {
+  text-align: center; padding: 16px 12px 8px;
+  font-size: 10.5px; color: #888;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <div class="head">
+    <img src="data:image/png;base64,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" alt="TMK" class="head-logo">
+    <div class="head-text">
+      <span class="head-tag">Récap module · Le jeu</span>
+      <h1 class="head-title">Trivial GRC 🎲</h1>
+      <p class="head-sub">Collectionnez les 5 camemberts en répondant correctement aux questions du module</p>
+    </div>
+  </div>
+
+  <!-- INSTRUCTIONS -->
+  <div class="howto">
+    <strong>Règle du jeu.</strong> Lancez le dé, votre pion avance sur le plateau. Selon la couleur de la case où vous arrivez, vous devez répondre à une question de la catégorie correspondante. <strong>Bonne réponse + camembert pas encore acquis = camembert décroché !</strong> Le but : remplir vos <strong>5 camemberts</strong> pour gagner.
+  </div>
+
+  <!-- INVENTAIRE CAMEMBERTS -->
+  <div class="inventory">
+    <div class="inventory-title">🏆 Vos camemberts à collectionner</div>
+    <div class="inventory-bar">
+      
+      <div class="cam" id="cam-J1" data-cat="J1">
+        <div class="cam-disc" style="border-color: #7a3b8c;">
+          <div class="cam-fill" style="background: #a56ab7;"></div>
+          <span class="cam-label" style="color: #7a3b8c;">J1</span>
+        </div>
+        <div class="cam-name" style="color: #7a3b8c;">Excellence relationnelle</div>
+      </div>
+      <div class="cam" id="cam-J2" data-cat="J2">
+        <div class="cam-disc" style="border-color: #2c7a50;">
+          <div class="cam-fill" style="background: #4a9a72;"></div>
+          <span class="cam-label" style="color: #2c7a50;">J2</span>
+        </div>
+        <div class="cam-name" style="color: #2c7a50;">Structure de l'appel</div>
+      </div>
+      <div class="cam" id="cam-J3" data-cat="J3">
+        <div class="cam-disc" style="border-color: #5a1a7a;">
+          <div class="cam-fill" style="background: #7a3b8c;"></div>
+          <span class="cam-label" style="color: #5a1a7a;">J3</span>
+        </div>
+        <div class="cam-name" style="color: #5a1a7a;">Vente complémentaire</div>
+      </div>
+      <div class="cam" id="cam-J4" data-cat="J4">
+        <div class="cam-disc" style="border-color: #1a4a2c;">
+          <div class="cam-fill" style="background: #2c7a50;"></div>
+          <span class="cam-label" style="color: #1a4a2c;">J4</span>
+        </div>
+        <div class="cam-name" style="color: #1a4a2c;">Objections & ACCR</div>
+      </div>
+      <div class="cam" id="cam-TR" data-cat="TR">
+        <div class="cam-disc" style="border-color: #8a6a1a;">
+          <div class="cam-fill" style="background: #d4a045;"></div>
+          <span class="cam-label" style="color: #8a6a1a;">★</span>
+        </div>
+        <div class="cam-name" style="color: #8a6a1a;">Transversal</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ZONE DE JEU -->
+  <div class="game-area">
+
+    <!-- PLATEAU -->
+    <div class="board-wrap">
+      <svg class="board" viewBox="0 0 600 600" xmlns="http://www.w3.org/2000/svg">
+        <!-- Fond -->
+        <circle class="board-bg" cx="300" cy="300" r="290"/>
+        <circle class="board-inner" cx="300" cy="300" r="200"/>
+
+        <!-- Cases -->
+        
+    <circle class="board-case" data-idx="0" data-cat="J1"
+            cx="300.0" cy="52.0" r="28"
+            fill="#a56ab7" stroke="#7a3b8c" stroke-width="2"/>
+    <text x="300.0" y="57.0" text-anchor="middle"
+          font-family="Georgia, serif" font-size="16" font-weight="700" fill="white"
+          pointer-events="none">J1</text>
+    <circle class="board-case" data-idx="1" data-cat="J2"
+            cx="376.6" cy="64.1" r="28"
+            fill="#4a9a72" stroke="#2c7a50" stroke-width="2"/>
+    <text x="376.6" y="69.1" text-anchor="middle"
+          font-family="Georgia, serif" font-size="16" font-weight="700" fill="white"
+          pointer-events="none">J2</text>
+    <circle class="board-case" data-idx="2" data-cat="J3"
+            cx="445.8" cy="99.4" r="28"
+            fill="#7a3b8c" stroke="#5a1a7a" stroke-width="2"/>
+    <text x="445.8" y="104.4" text-anchor="middle"
+          font-family="Georgia, serif" font-size="16" font-weight="700" fill="white"
+          pointer-events="none">J3</text>
+    <circle class="board-case" data-idx="3" data-cat="J4"
+            cx="500.6" cy="154.2" r="28"
+            fill="#2c7a50" stroke="#1a4a2c" stroke-width="2"/>
+    <text x="500.6" y="159.2" text-anchor="middle"
+          font-family="Georgia, serif" font-size="16" font-weight="700" fill="white"
+          pointer-events="none">J4</text>
+    <circle class="board-case" data-idx="4" data-cat="TR"
+            cx="535.9" cy="223.4" r="28"
+            fill="#d4a045" stroke="#8a6a1a" stroke-width="2"/>
+    <text x="535.9" y="228.4" text-anchor="middle"
+          font-family="Georgia, serif" font-size="16" font-weight="700" fill="white"
+          pointer-events="none">★</text>
+    <circle class="board-case" data-idx="5" data-cat="J1"
+            cx="548.0" cy="300.0" r="28"
+            fill="#a56ab7" stroke="#7a3b8c" stroke-width="2"/>
+    <text x="548.0" y="305.0" text-anchor="middle"
+          font-family="Georgia, serif" font-size="16" font-weight="700" fill="white"
+          pointer-events="none">J1</text>
+    <circle class="board-case" data-idx="6" data-cat="J2"
+            cx="535.9" cy="376.6" r="28"
+            fill="#4a9a72" stroke="#2c7a50" stroke-width="2"/>
+    <text x="535.9" y="381.6" text-anchor="middle"
+          font-family="Georgia, serif" font-size="16" font-weight="700" fill="white"
+          pointer-events="none">J2</text>
+    <circle class="board-case" data-idx="7" data-cat="J3"
+            cx="500.6" cy="445.8" r="28"
+            fill="#7a3b8c" stroke="#5a1a7a" stroke-width="2"/>
+    <text x="500.6" y="450.8" text-anchor="middle"
+          font-family="Georgia, serif" font-size="16" font-weight="700" fill="white"
+          pointer-events="none">J3</text>
+    <circle class="board-case" data-idx="8" data-cat="J4"
+            cx="445.8" cy="500.6" r="28"
+            fill="#2c7a50" stroke="#1a4a2c" stroke-width="2"/>
+    <text x="445.8" y="505.6" text-anchor="middle"
+          font-family="Georgia, serif" font-size="16" font-weight="700" fill="white"
+          pointer-events="none">J4</text>
+    <circle class="board-case" data-idx="9" data-cat="TR"
+            cx="376.6" cy="535.9" r="28"
+            fill="#d4a045" stroke="#8a6a1a" stroke-width="2"/>
+    <text x="376.6" y="540.9" text-anchor="middle"
+          font-family="Georgia, serif" font-size="16" font-weight="700" fill="white"
+          pointer-events="none">★</text>
+    <circle class="board-case" data-idx="10" data-cat="J1"
+            cx="300.0" cy="548.0" r="28"
+            fill="#a56ab7" stroke="#7a3b8c" stroke-width="2"/>
+    <text x="300.0" y="553.0" text-anchor="middle"
+          font-family="Georgia, serif" font-size="16" font-weight="700" fill="white"
+          pointer-events="none">J1</text>
+    <circle class="board-case" data-idx="11" data-cat="J2"
+            cx="223.4" cy="535.9" r="28"
+            fill="#4a9a72" stroke="#2c7a50" stroke-width="2"/>
+    <text x="223.4" y="540.9" text-anchor="middle"
+          font-family="Georgia, serif" font-size="16" font-weight="700" fill="white"
+          pointer-events="none">J2</text>
+    <circle class="board-case" data-idx="12" data-cat="J3"
+            cx="154.2" cy="500.6" r="28"
+            fill="#7a3b8c" stroke="#5a1a7a" stroke-width="2"/>
+    <text x="154.2" y="505.6" text-anchor="middle"
+          font-family="Georgia, serif" font-size="16" font-weight="700" fill="white"
+          pointer-events="none">J3</text>
+    <circle class="board-case" data-idx="13" data-cat="J4"
+            cx="99.4" cy="445.8" r="28"
+            fill="#2c7a50" stroke="#1a4a2c" stroke-width="2"/>
+    <text x="99.4" y="450.8" text-anchor="middle"
+          font-family="Georgia, serif" font-size="16" font-weight="700" fill="white"
+          pointer-events="none">J4</text>
+    <circle class="board-case" data-idx="14" data-cat="TR"
+            cx="64.1" cy="376.6" r="28"
+            fill="#d4a045" stroke="#8a6a1a" stroke-width="2"/>
+    <text x="64.1" y="381.6" text-anchor="middle"
+          font-family="Georgia, serif" font-size="16" font-weight="700" fill="white"
+          pointer-events="none">★</text>
+    <circle class="board-case" data-idx="15" data-cat="J1"
+            cx="52.0" cy="300.0" r="28"
+            fill="#a56ab7" stroke="#7a3b8c" stroke-width="2"/>
+    <text x="52.0" y="305.0" text-anchor="middle"
+          font-family="Georgia, serif" font-size="16" font-weight="700" fill="white"
+          pointer-events="none">J1</text>
+    <circle class="board-case" data-idx="16" data-cat="J2"
+            cx="64.1" cy="223.4" r="28"
+            fill="#4a9a72" stroke="#2c7a50" stroke-width="2"/>
+    <text x="64.1" y="228.4" text-anchor="middle"
+          font-family="Georgia, serif" font-size="16" font-weight="700" fill="white"
+          pointer-events="none">J2</text>
+    <circle class="board-case" data-idx="17" data-cat="J3"
+            cx="99.4" cy="154.2" r="28"
+            fill="#7a3b8c" stroke="#5a1a7a" stroke-width="2"/>
+    <text x="99.4" y="159.2" text-anchor="middle"
+          font-family="Georgia, serif" font-size="16" font-weight="700" fill="white"
+          pointer-events="none">J3</text>
+    <circle class="board-case" data-idx="18" data-cat="J4"
+            cx="154.2" cy="99.4" r="28"
+            fill="#2c7a50" stroke="#1a4a2c" stroke-width="2"/>
+    <text x="154.2" y="104.4" text-anchor="middle"
+          font-family="Georgia, serif" font-size="16" font-weight="700" fill="white"
+          pointer-events="none">J4</text>
+    <circle class="board-case" data-idx="19" data-cat="TR"
+            cx="223.4" cy="64.1" r="28"
+            fill="#d4a045" stroke="#8a6a1a" stroke-width="2"/>
+    <text x="223.4" y="69.1" text-anchor="middle"
+          font-family="Georgia, serif" font-size="16" font-weight="700" fill="white"
+          pointer-events="none">★</text>
+
+        <!-- Centre décoratif -->
+        <text class="board-center-text" x="300" y="285" font-size="22" font-weight="700">Trivial</text>
+        <text class="board-center-text" x="300" y="315" font-size="22" font-weight="700">GRC</text>
+        <text x="300" y="345" text-anchor="middle" font-family="Georgia, serif" font-size="11" font-style="italic" fill="#7a3b8c">TMK Performances</text>
+
+        <!-- Pion (initialement sur case 0 — en haut) -->
+        <circle class="pion" id="pion" cx="300" cy="52" r="18"/>
+      </svg>
+    </div>
+
+    <!-- CONTRÔLES -->
+    <div class="controls">
+      <div class="dice-area">
+        <div class="dice" id="dice">?</div>
+        <button class="btn-roll" id="btn-roll" onclick="rollDice()">🎲 Lancer le dé</button>
+      </div>
+
+      <div class="msg" id="msg">Lancez le dé pour démarrer le jeu !</div>
+
+      <div class="stats">
+        <div class="stat-row">
+          <span class="stat-label">Tours joués</span>
+          <span class="stat-value" id="stat-rounds">0</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Bonnes réponses</span>
+          <span class="stat-value" id="stat-correct">0 / 0</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Camemberts</span>
+          <span class="stat-value" id="stat-cams">0 / 5</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footer">
+    TMK Performances — Trivial GRC · Le jeu du module
+  </div>
+</div>
+
+<!-- MODALE QUESTION -->
+<div class="modal" id="modal">
+  <div class="modal-content">
+    <div class="modal-head" id="modal-head">
+      <div class="modal-cat-badge" id="modal-cat-badge">J?</div>
+      <div class="modal-cat-name" id="modal-cat-name">Catégorie</div>
+    </div>
+    <div class="modal-body">
+      <div class="modal-question" id="modal-question">Question…</div>
+      <div class="modal-options" id="modal-options"></div>
+      <div class="modal-feedback" id="modal-feedback">
+        <div class="modal-feedback-title" id="modal-feedback-title"></div>
+        <div class="modal-feedback-explain" id="modal-feedback-explain"></div>
+      </div>
+      <div class="modal-cam-acquired" id="modal-cam-acquired">
+        <span class="modal-cam-acquired-icon">🏆</span>
+        <span class="modal-cam-acquired-text" id="modal-cam-acquired-text">Camembert acquis !</span>
+      </div>
+      <button class="modal-continue" id="modal-continue" onclick="closeModal()">Continuer →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ÉCRAN VICTOIRE -->
+<div class="victory" id="victory">
+  <div class="victory-content">
+    <span class="victory-emoji">🏆</span>
+    <div class="victory-title">Victoire !</div>
+    <div class="victory-sub">Vous avez collectionné les 5 camemberts du module GRC. Bravo, vous maîtrisez l'essentiel !</div>
+    <div class="victory-stats">
+      <div>
+        <span class="victory-stat-value" id="vic-rounds">0</span>
+        <span class="victory-stat-label">tours joués</span>
+      </div>
+      <div>
+        <span class="victory-stat-value" id="vic-accuracy">0%</span>
+        <span class="victory-stat-label">de réussite</span>
+      </div>
+      <div>
+        <span class="victory-stat-value" id="vic-correct">0</span>
+        <span class="victory-stat-label">bonnes rép.</span>
+      </div>
+    </div>
+    <button class="victory-restart" onclick="restartGame()">🔄 Rejouer</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// DONNÉES
+// ═══════════════════════════════════════════════════════════
+const QUESTIONS = {"J1": [{"q": "Au téléphone, quel est notre SEUL outil pour créer la relation avec le client ?", "options": ["Le geste", "L'ouïe (et donc la voix)", "Le regard", "Le langage corporel"], "correct": 1, "feedback": "L'ouïe est notre seul vecteur — d'où l'importance absolue de la voix, du débit et du sourire qui s'entend."}, {"q": "Face à une objection, quels sont les 3 réflexes d'écoute active (Q + R + E) ?", "options": ["Parler, Conseiller, Convaincre", "Questionnement, Reformulation, Empathie", "Information, Persuasion, Engagement", "Vente, Service, Fidélisation"], "correct": 1, "feedback": "Q + R + E. Questionner pour creuser, Reformuler pour comprendre, Empathie pour accepter — trois des 9 leviers vus au J2, au service de l\u0027ACCR."}, {"q": "Que signifie « être assertif » ?", "options": ["Être autoritaire", "Être effacé pour ne pas brusquer", "S'affirmer avec confiance, sans agressivité ni faiblesse", "Être manipulateur"], "correct": 2, "feedback": "L'équilibre. Ni passivité ni agressivité — juste de la confiance assumée."}, {"q": "Le sourire au téléphone, à quoi sert-il ?", "options": ["À se sentir bien soi-même", "Il s'entend dans la voix et le client le perçoit", "À rien, le client ne le voit pas", "Juste à se rappeler d'être poli"], "correct": 1, "feedback": "Un sourire modifie physiquement la voix. Le client le ressent même à travers le combiné."}, {"q": "Quel débit doit-on adopter dans l'accueil ?", "options": ["Très rapide pour montrer son efficacité", "Posé et calme pour inspirer confiance", "Hésitant", "Identique à celui du client systématiquement"], "correct": 1, "feedback": "Le rythme posé crée la confiance dès les premières secondes."}, {"q": "Une question OUVERTE permet :", "options": ["D'obtenir un oui/non rapide", "De faire parler le client et découvrir son besoin réel", "De conclure plus vite", "De diriger vers une réponse précise"], "correct": 1, "feedback": "« Qu'est-ce que / Comment / Pourquoi » — la matière première de la découverte."}], "J2": [{"q": "Combien d'étapes compte la structure complète de l'appel entrant ?", "options": ["5 étapes", "8 étapes", "11 étapes", "15 étapes"], "correct": 2, "feedback": "11 étapes — de la prise de contact à la prise de congé, en passant par la VA et le traitement des objections."}, {"q": "Lors de l'accueil, on doit se présenter selon le format :", "options": ["Mon prénom uniquement", "Le nom de l'entreprise uniquement", "Moi (prénom) + l'entreprise", "Mon poste et mon ancienneté"], "correct": 2, "feedback": "On incarne la marque dès la première seconde : « Bonjour, vous êtes bien chez [Marque], [Prénom] à votre service. »"}, {"q": "Quelle est la PREMIÈRE étape d'un appel entrant ?", "options": ["Vendre un produit", "Prendre contact & identifier le client", "Demander un paiement", "Traiter les objections"], "correct": 1, "feedback": "Sans contact, sans identification, rien n'est possible. C'est le socle de toute la suite."}, {"q": "Pourquoi identifier le client par son nom dès le début ?", "options": ["Pour le contrôler", "Pour personnaliser et créer la relation", "C'est obligatoire par la loi", "Pour le facturer plus cher"], "correct": 1, "feedback": "Le prénom du client est l'outil n°1 de la personnalisation. Il dépose une vraie connexion."}, {"q": "Une fois l'accord client donné, on doit le :", "options": ["Oublier", "Formaliser et récapituler", "Modifier", "Annuler"], "correct": 1, "feedback": "Formalisation = mise en action. Sans récap explicite, l'accord reste flou et fragile."}, {"q": "La prise de congé idéale inclut :", "options": ["Une vente forcée de dernière minute", "Remerciements + vérification de satisfaction + formule de politesse", "Un long discours commercial", "Rien de particulier"], "correct": 1, "feedback": "« Ai-je bien répondu à votre demande ? L'équipe et moi vous remercions et vous souhaitons une excellente journée. »"}], "J3": [{"q": "Quelle est la différence entre VA et VR ?", "options": ["La VA est plus chère que la VR", "VA = produit complémentaire à la demande ; VR = offre différente proposée à l'occasion", "VA pour particuliers, VR pour pros", "Aucune différence"], "correct": 1, "feedback": "VA complète (jupe → chemisier). VR profite du contact pour proposer autre chose (« Comment faites-vous aujourd'hui pour… ? »)."}, {"q": "Que signifie l'acronyme C.A.B.P. ?", "options": ["Caractéristique, Avantage, Bénéfice, Preuve", "Caractéristique, Argument, Bénéfice, Prix", "Commerce, Approche, Besoin, Proposition", "Caractéristique, Acceptation, Bienveillance, Persuasion"], "correct": 0, "feedback": "Caractéristique (ce que c'est) → Avantage (ce que ça fait) → Bénéfice (ce que le client gagne) → Preuve (ce qui rend crédible)."}, {"q": "Une cliente achète une jupe — quelle est la BONNE vente additionnelle ?", "options": ["Un aspirateur en promotion", "Un chemisier qui irait parfaitement avec la jupe", "Une carte cadeau", "Un abonnement à une newsletter"], "correct": 1, "feedback": "La VA est COMPLÉMENTAIRE à l'achat initial. Le chemisier crée un ensemble cohérent."}, {"q": "Pour identifier une opportunité de VA, on se demande :", "options": ["« Avez-vous l'argent ? »", "« Qu'est-ce qui est indispensable / rend l'utilisation optimale ? »", "« Voulez-vous payer plus ? »", "« Êtes-vous fidèle à la marque ? »"], "correct": 1, "feedback": "On part du besoin réel du client, pas de notre catalogue."}, {"q": "Dans le CABP, le « B » représente :", "options": ["Le Budget", "Le Bénéfice — ce que le client gagne personnellement", "La Banque", "La Bonté"], "correct": 1, "feedback": "Le bénéfice doit parler au client (sécurité, confort, économie, fierté…), pas à nous."}, {"q": "Une bonne phrase de transition pour une VA :", "options": ["« Vous allez prendre la VA, c'est obligatoire »", "« Je vous recommande ce chemisier, qui complète parfaitement votre jupe. »", "« Achetez plus, sinon on raccroche »", "« Vous êtes radin »"], "correct": 1, "feedback": "Le conseiller recommande et s'engage (« je vous recommande », « je vous conseille »), en partant de la demande initiale du client."}], "J4": [{"q": "Que signifie l'acronyme A.C.C.R. ?", "options": ["Accueillir, Comprendre, Convaincre, Répondre", "Accepter, Creuser, Comprendre, Répondre", "Argumenter, Creuser, Convaincre, Répondre", "Accepter, Comprendre, Creuser, Répondre"], "correct": 1, "feedback": "Accepter → Creuser → Comprendre → Répondre. L'ordre compte : sauter une étape = braquer le client."}, {"q": "Selon le décryptage, combien environ % des objections sont RÉFUTABLES ?", "options": ["5 %", "25 %", "50 %", "95 %"], "correct": 3, "feedback": "95 %. La grande majorité sont des malentendus ou un manque d'information — pas des murs."}, {"q": "Face à « C'est trop cher », quelle est la PREMIÈRE chose à faire ?", "options": ["Baisser immédiatement le prix", "Argumenter avec ses meilleurs arguments", "Accepter calmement, puis creuser avant de répondre", "Mettre fin à l'appel poliment"], "correct": 2, "feedback": "Le silence désamorce. Surtout pas de ping-pong verbal — on accepte, on creuse, puis on répond."}, {"q": "Une objection client est plutôt :", "options": ["Un mur infranchissable", "Une preuve d'intérêt du client", "Une attaque personnelle", "Une fin de discussion"], "correct": 1, "feedback": "Un client qui objecte vous considère assez compétent pour répondre. C'est une perche tendue."}, {"q": "À quelle étape de l'appel se situe le traitement des objections ?", "options": ["Avant l'identification du client", "Tout au début, dès l'accueil", "Entre la proposition de vente et la validation", "Juste avant la prise de congé"], "correct": 2, "feedback": "Étape 7 sur 11. Les freins remontent à la surface juste après la VA — moment-clé pour les traiter."}, {"q": "Une objection IRRÉFUTABLE est :", "options": ["Un simple malentendu", "Un fait réel (limite avérée) qu'il faut accepter et compenser", "Une plaisanterie", "Une politesse"], "correct": 1, "feedback": "Face à un irréfutable, on n'argumente pas — on accepte honnêtement et on compense par d'autres atouts."}], "TR": [{"q": "Une reformulation typique commence par :", "options": ["« Vous avez tort de penser… »", "« Si je comprends bien… » ou « Si je vous entends bien… »", "« Mais en fait… »", "« Vous savez bien que… »"], "correct": 1, "feedback": "Ces amorces prouvent qu'on a écouté. C'est le pont entre le client et notre réponse."}, {"q": "Et la reformulation se termine idéalement par :", "options": ["« Voilà ! »", "« Vous voyez ? »", "« C'est bien ça ? »", "« Bref. »"], "correct": 2, "feedback": "Cette finale invite le client à confirmer ou nuancer — c'est SA validation qui ouvre la suite."}, {"q": "L'écoute active aide à :", "options": ["Parler plus vite", "Comprendre le besoin RÉEL au-delà de la demande exprimée", "Vendre plus cher", "Raccrocher poliment"], "correct": 1, "feedback": "Le besoin exprimé n'est que la partie visible. L'écoute active va chercher dessous."}, {"q": "Sans assertivité dans la réponse finale :", "options": ["L'objection est mieux traitée", "Le client se sent plus rassuré", "Tout le travail d'empathie s'effondre", "Le client achète plus vite"], "correct": 2, "feedback": "L'assertivité, c'est la solidité finale qui rassure définitivement. Sans elle, tout fond comme neige au soleil."}, {"q": "Le module GRC, c'est avant tout :", "options": ["La technique de vente forcée", "Une posture relationnelle qui transforme chaque appel en service rendu", "Une méthode pour gagner plus d'argent", "Un protocole rigide à appliquer à la lettre"], "correct": 1, "feedback": "Voilà. La vente vient naturellement quand la relation est de qualité."}, {"q": "La phrase « Si je vous entends bien… C'est bien ça ? » s'utilise :", "options": ["Uniquement pour les objections", "Pour l'écoute active ET pour traiter les objections", "Uniquement pour conclure", "Jamais en téléconseil"], "correct": 1, "feedback": "C'est l'outil transversal par excellence — utile partout où il faut valider la compréhension."}]};
+const CATEGORIES = {"J1": {"key": "J1", "short": "J1", "label": "Excellence relationnelle", "color": "#a56ab7", "dark": "#7a3b8c"}, "J2": {"key": "J2", "short": "J2", "label": "Structure de l'appel", "color": "#4a9a72", "dark": "#2c7a50"}, "J3": {"key": "J3", "short": "J3", "label": "Vente complémentaire", "color": "#7a3b8c", "dark": "#5a1a7a"}, "J4": {"key": "J4", "short": "J4", "label": "Objections & ACCR", "color": "#2c7a50", "dark": "#1a4a2c"}, "TR": {"key": "TR", "short": "★", "label": "Transversal", "color": "#d4a045", "dark": "#8a6a1a"}};
+const CASES_LAYOUT = ["J1", "J2", "J3", "J4", "TR", "J1", "J2", "J3", "J4", "TR", "J1", "J2", "J3", "J4", "TR", "J1", "J2", "J3", "J4", "TR"];
+const NB_CASES = CASES_LAYOUT.length;
+
+// Positions des cases (pré-calculées comme dans le SVG)
+const CASE_POSITIONS = [];
+const CENTER = 300, RADIUS = 248;
+for (let i = 0; i < NB_CASES; i++) {
+  const angle = (i / NB_CASES) * 2 * Math.PI - Math.PI / 2;
+  CASE_POSITIONS.push({
+    x: CENTER + RADIUS * Math.cos(angle),
+    y: CENTER + RADIUS * Math.sin(angle)
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// ÉTAT
+// ═══════════════════════════════════════════════════════════
+let state = {
+  position: 0,          // case courante (0..19)
+  camemberts: new Set(),
+  usedQuestions: {},    // {catKey: Set(indices)}
+  rounds: 0,
+  correct: 0,
+  total: 0,
+  phase: 'idle',        // 'idle' | 'rolling' | 'moving' | 'answering'
+  pendingCorrect: -1,   // pour la question courante
+  pendingCat: null,
+};
+Object.keys(QUESTIONS).forEach(k => state.usedQuestions[k] = new Set());
+
+// ═══════════════════════════════════════════════════════════
+// LANCER LE DÉ
+// ═══════════════════════════════════════════════════════════
+function rollDice() {
+  if (state.phase !== 'idle') return;
+  state.phase = 'rolling';
+
+  const btn = document.getElementById('btn-roll');
+  const dice = document.getElementById('dice');
+  btn.disabled = true;
+  dice.classList.add('rolling');
+
+  // Animation : numéros aléatoires pendant 800ms, puis résultat final
+  let count = 0;
+  const interval = setInterval(() => {
+    dice.textContent = Math.floor(Math.random() * 6) + 1;
+    count++;
+    if (count >= 10) {
+      clearInterval(interval);
+      const finalValue = Math.floor(Math.random() * 6) + 1;
+      dice.textContent = finalValue;
+      dice.classList.remove('rolling');
+      // Petite pause puis déplacement
+      setTimeout(() => movePion(finalValue), 350);
+    }
+  }, 75);
+
+  document.getElementById('msg').textContent = "Lancement du dé…";
+}
+
+// ═══════════════════════════════════════════════════════════
+// DÉPLACEMENT DU PION
+// ═══════════════════════════════════════════════════════════
+function movePion(steps) {
+  state.phase = 'moving';
+  state.rounds++;
+  updateStats();
+
+  // On avance d'une case à la fois pour l'effet visuel
+  let stepsLeft = steps;
+  function advance() {
+    state.position = (state.position + 1) % NB_CASES;
+    const pos = CASE_POSITIONS[state.position];
+    const pion = document.getElementById('pion');
+    pion.setAttribute('cx', pos.x);
+    pion.setAttribute('cy', pos.y);
+    stepsLeft--;
+    if (stepsLeft > 0) {
+      setTimeout(advance, 220);
+    } else {
+      // Surligner la case d'arrivée
+      document.querySelectorAll('.board-case').forEach(c => c.classList.remove('active'));
+      const caseEl = document.querySelector(`.board-case[data-idx="${state.position}"]`);
+      if (caseEl) caseEl.classList.add('active');
+      // Lancer la question après une pause
+      setTimeout(askQuestion, 500);
+    }
+  }
+  advance();
+}
+
+// ═══════════════════════════════════════════════════════════
+// POSER UNE QUESTION
+// ═══════════════════════════════════════════════════════════
+function askQuestion() {
+  const catKey = CASES_LAYOUT[state.position];
+  const cat = CATEGORIES[catKey];
+  state.pendingCat = catKey;
+
+  // Choisir une question pas encore vue, sinon recycler
+  const used = state.usedQuestions[catKey];
+  const allIndices = QUESTIONS[catKey].map((_, i) => i);
+  let candidates = allIndices.filter(i => !used.has(i));
+  if (candidates.length === 0) {
+    used.clear();   // reset si épuisé
+    candidates = allIndices;
+  }
+  const qIdx = candidates[Math.floor(Math.random() * candidates.length)];
+  used.add(qIdx);
+  const q = QUESTIONS[catKey][qIdx];
+  state.pendingCorrect = q.correct;
+
+  // Remplir la modale
+  const modalHead = document.getElementById('modal-head');
+  modalHead.style.background = `linear-gradient(135deg, ${cat.color}, ${cat.dark})`;
+  document.getElementById('modal-cat-badge').textContent = cat.short;
+  document.getElementById('modal-cat-name').textContent = cat.label;
+  document.getElementById('modal-question').textContent = q.q;
+
+  const opts = document.getElementById('modal-options');
+  opts.innerHTML = '';
+  q.options.forEach((opt, idx) => {
+    const div = document.createElement('div');
+    div.className = 'modal-opt';
+    div.innerHTML = `
+      <div class="modal-opt-marker">${String.fromCharCode(65 + idx)}</div>
+      <div class="modal-opt-text">${opt}</div>
+    `;
+    div.addEventListener('click', () => answerQuestion(idx, q.feedback));
+    opts.appendChild(div);
+  });
+
+  // Cacher feedback / continue
+  document.getElementById('modal-feedback').classList.remove('visible', 'ok', 'ko');
+  document.getElementById('modal-cam-acquired').classList.remove('visible');
+  document.getElementById('modal-continue').classList.remove('visible');
+
+  // Afficher la modale
+  document.getElementById('modal').classList.add('visible');
+  state.phase = 'answering';
+}
+
+// ═══════════════════════════════════════════════════════════
+// RÉPONDRE À UNE QUESTION
+// ═══════════════════════════════════════════════════════════
+function answerQuestion(idx, feedback) {
+  if (state.phase !== 'answering') return;
+
+  const correct = state.pendingCorrect;
+  const isCorrect = (idx === correct);
+  state.total++;
+  if (isCorrect) state.correct++;
+
+  // Verrouiller et révéler
+  const opts = document.querySelectorAll('.modal-opt');
+  opts.forEach((opt, i) => {
+    opt.classList.add('locked');
+    if (i === correct) opt.classList.add('correct');
+    else if (i === idx) opt.classList.add('incorrect');
+  });
+
+  // Feedback
+  const fb = document.getElementById('modal-feedback');
+  const fbTitle = document.getElementById('modal-feedback-title');
+  const fbExp = document.getElementById('modal-feedback-explain');
+  if (isCorrect) {
+    fb.classList.add('ok');
+    fbTitle.textContent = '✓ Bonne réponse !';
+  } else {
+    fb.classList.add('ko');
+    fbTitle.textContent = '✗ Pas tout à fait…';
+  }
+  fbExp.textContent = feedback;
+  fb.classList.add('visible');
+
+  // Camembert ?
+  if (isCorrect && !state.camemberts.has(state.pendingCat)) {
+    state.camemberts.add(state.pendingCat);
+    const catLabel = CATEGORIES[state.pendingCat].label;
+    document.getElementById('modal-cam-acquired-text').textContent =
+      `Camembert « ${catLabel} » acquis !`;
+    document.getElementById('modal-cam-acquired').classList.add('visible');
+    // Marquer dans l'inventaire
+    document.getElementById('cam-' + state.pendingCat).classList.add('acquired');
+  }
+
+  // Mettre à jour stats
+  updateStats();
+
+  // Afficher le bouton "Continuer"
+  document.getElementById('modal-continue').classList.add('visible');
+}
+
+// ═══════════════════════════════════════════════════════════
+// FERMER LA MODALE
+// ═══════════════════════════════════════════════════════════
+function closeModal() {
+  document.getElementById('modal').classList.remove('visible');
+  document.querySelectorAll('.board-case').forEach(c => c.classList.remove('active'));
+
+  // Victoire ?
+  if (state.camemberts.size === 5) {
+    showVictory();
+    return;
+  }
+
+  // Tour suivant
+  state.phase = 'idle';
+  document.getElementById('btn-roll').disabled = false;
+  document.getElementById('msg').textContent = "À vous de relancer le dé !";
+}
+
+// ═══════════════════════════════════════════════════════════
+// VICTOIRE
+// ═══════════════════════════════════════════════════════════
+function showVictory() {
+  document.getElementById('vic-rounds').textContent = state.rounds;
+  const acc = state.total > 0 ? Math.round((state.correct / state.total) * 100) : 0;
+  document.getElementById('vic-accuracy').textContent = acc + '%';
+  document.getElementById('vic-correct').textContent = state.correct;
+  document.getElementById('victory').classList.add('visible');
+}
+
+// ═══════════════════════════════════════════════════════════
+// REJOUER
+// ═══════════════════════════════════════════════════════════
+function restartGame() {
+  state.position = 0;
+  state.camemberts.clear();
+  Object.keys(state.usedQuestions).forEach(k => state.usedQuestions[k].clear());
+  state.rounds = 0;
+  state.correct = 0;
+  state.total = 0;
+  state.phase = 'idle';
+
+  // UI
+  document.querySelectorAll('.cam').forEach(c => c.classList.remove('acquired'));
+  const pos0 = CASE_POSITIONS[0];
+  const pion = document.getElementById('pion');
+  pion.setAttribute('cx', pos0.x);
+  pion.setAttribute('cy', pos0.y);
+  document.getElementById('dice').textContent = '?';
+  document.getElementById('btn-roll').disabled = false;
+  document.getElementById('msg').textContent = "Lancez le dé pour démarrer le jeu !";
+  document.getElementById('victory').classList.remove('visible');
+  updateStats();
+}
+
+// ═══════════════════════════════════════════════════════════
+// STATS
+// ═══════════════════════════════════════════════════════════
+function updateStats() {
+  document.getElementById('stat-rounds').textContent = state.rounds;
+  document.getElementById('stat-correct').textContent = state.correct + ' / ' + state.total;
+  document.getElementById('stat-cams').textContent = state.camemberts.size + ' / 5';
+}
+
+// Init
+updateStats();
+</script>
+</body>
+</html>
